@@ -1,4 +1,6 @@
-// STUDENT NAME, STUDENT NUMBER
+// İrem AYRANPINAR
+// 2300005623
+
 import bcrypt from "bcryptjs";
 import type { Db } from "./db.ts";
 

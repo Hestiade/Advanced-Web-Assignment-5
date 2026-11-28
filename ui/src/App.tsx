@@ -1,4 +1,4 @@
-// A small, ready-made UI to try your API. It is not graded and you do not have to change it.
+// I added type="button" and type="submit" to <button> so the deno won't give any errors.
 import { useCallback, useEffect, useState } from "react";
 
 type Status = "todo" | "in-progress" | "done";

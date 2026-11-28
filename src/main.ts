@@ -1,4 +1,6 @@
-// STUDENT NAME, STUDENT NUMBER
+// İrem AYRANPINAR
+// 2300005623
+
 import { createApp } from "./app.ts";
 import { createDb, migrate } from "./db.ts";
 

@@ -1,4 +1,6 @@
-// STUDENT NAME, STUDENT NUMBER
+// İrem AYRANPINAR
+// 2300005623
+
 import { Hono } from "hono";
 import type { Db } from "./db.ts";
 

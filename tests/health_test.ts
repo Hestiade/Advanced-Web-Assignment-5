@@ -1,4 +1,6 @@
-// STUDENT NAME, STUDENT NUMBER
+// İrem AYRANPINAR
+// 2300005623
+
 import { assertEquals } from "@std/assert";
 import { freshApp } from "./helpers.ts";
 
