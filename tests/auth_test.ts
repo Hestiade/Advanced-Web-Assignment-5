@@ -2,7 +2,7 @@
 // 2300005623
 
 import { assert, assertEquals } from "@std/assert";
-import { freshApp } from "./helpers.ts";
+import { freshApp, jsonRequest } from "./helpers.ts";
 void freshApp;
 
 const credentials = {
@@ -11,11 +11,7 @@ const credentials = {
 };
 
 function registerOptions(body: { email: string; password: string }): RequestInit {
-  return {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  };
+  return jsonRequest("POST", body);
 }
 
 Deno.test("register returns 201 and only id and email", async () => {

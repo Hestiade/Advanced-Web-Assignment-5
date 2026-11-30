@@ -1,28 +1,9 @@
 // İrem AYRANPINAR
 // 2300005623
 
-import { assert, assertEquals } from "@std/assert";
-import { freshApp } from "./helpers.ts";
+import { assertEquals } from "@std/assert";
+import { createTask, freshApp, jsonRequest, signIn } from "./helpers.ts";
 void freshApp;
-
-function jsonRequest(method: string, body: unknown, token?: string): RequestInit {
-  const headers = new Headers({ "content-type": "application/json" });
-  if (token) headers.set("Authorization", `Bearer ${token}`);
-  return { method, headers, body: JSON.stringify(body) };
-}
-
-async function signIn(app: Awaited<ReturnType<typeof freshApp>>, email: string) {
-  const request = jsonRequest("POST", { email, password: "task-test-123" });
-  const registered = await app.request("/auth/register", request);
-  assertEquals(registered.status, 201);
-
-  const loggedIn = await app.request("/auth/login", request);
-  assertEquals(loggedIn.status, 200);
-
-  const { token } = await loggedIn.json();
-  assert(typeof token === "string" && token.length > 0);
-  return token;
-}
 
 Deno.test("the task owner can create, list, read, update, and delete", async () => {
   const app = await freshApp();
@@ -145,11 +126,7 @@ Deno.test("task list returns the correct page and filtered total", async () => {
       ["INCOMING", "todo"],
     ]
   ) {
-    const created = await app.request(
-      "/api/tasks",
-      jsonRequest("POST", { title, status }, token),
-    );
-    assertEquals(created.status, 201);
+    await createTask(app, token, { title, status });
   }
 
   const res = await app.request("/api/tasks?page=2&limit=2&status=done", { headers });
