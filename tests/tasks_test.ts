@@ -26,12 +26,12 @@ async function signIn(app: Awaited<ReturnType<typeof freshApp>>, email: string) 
 
 Deno.test("the task owner can create, list, read, update, and delete", async () => {
   const app = await freshApp();
-  const token = await signIn(app, "owner@example.test");
+  const token = await signIn(app, "kullanici@mail.com");
   const headers = { Authorization: `Bearer ${token}` };
 
   const created = await app.request(
     "/api/tasks",
-    jsonRequest("POST", { title: "Ödevi bitir" }, token),
+    jsonRequest("POST", { title: "Finish Web Assignment" }, token),
   );
   assertEquals(created.status, 201);
   const task = await created.json();
@@ -48,7 +48,7 @@ Deno.test("the task owner can create, list, read, update, and delete", async () 
 
   const updated = await app.request(
     path,
-    jsonRequest("PUT", { title: "Ödevi bitir", status: "done" }, token),
+    jsonRequest("PUT", { title: "Finish Web Assignment", status: "done" }, token),
   );
   assertEquals(updated.status, 200);
   assertEquals((await updated.json()).status, "done");
@@ -56,18 +56,20 @@ Deno.test("the task owner can create, list, read, update, and delete", async () 
   const removed = await app.request(path, { method: "DELETE", headers });
   assertEquals(removed.status, 200);
   assertEquals(await removed.json(), { ok: true });
-  assertEquals((await app.request(path, { headers })).status, 404);
+  const afterDelete = await app.request(path, { headers });
+  assertEquals(afterDelete.status, 404);
+  assertEquals(await afterDelete.json(), { error: "not found", issues: [] });
 });
 
 Deno.test("another user cannot see, update, or delete the task", async () => {
   const app = await freshApp();
-  const ownerToken = await signIn(app, "owner@example.test");
-  const otherToken = await signIn(app, "other@example.test");
+  const ownerToken = await signIn(app, "kullanici@example.test");
+  const otherToken = await signIn(app, "yedek@example.test");
   const headers = { Authorization: `Bearer ${otherToken}` };
 
   const created = await app.request(
     "/api/tasks",
-    jsonRequest("POST", { title: "Sahibine ait görev" }, ownerToken),
+    jsonRequest("POST", { title: "'s task" }, ownerToken),
   );
   assertEquals(created.status, 201);
   const task = await created.json();
@@ -79,7 +81,7 @@ Deno.test("another user cannot see, update, or delete the task", async () => {
   const path = `/api/tasks/${task.id}`;
   const attempts = [
     { method: "GET", headers },
-    jsonRequest("PUT", { title: "Yeni başlık" }, otherToken),
+    jsonRequest("PUT", { title: "New Title" }, otherToken),
     { method: "DELETE", headers },
   ];
 
@@ -94,4 +96,38 @@ Deno.test("another user cannot see, update, or delete the task", async () => {
   });
   assertEquals(original.status, 200);
   assertEquals(await original.json(), task);
+});
+
+Deno.test("an invalid task status returns 400 with validation issues", async () => {
+  const app = await freshApp();
+  const token = await signIn(app, "kullanici@mail.com");
+
+  const res = await app.request(
+    "/api/tasks",
+    jsonRequest("POST", { title: "Finish Web Assignment", status: "cancelled" }, token),
+  );
+
+  assertEquals(res.status, 400);
+  const body = await res.json();
+  assertEquals(body.error, "validation failed");
+  assertEquals(body.issues[0].path, ["status"]);
+});
+
+Deno.test("an unknown route returns a JSON 404", async () => {
+  const app = await freshApp();
+  const res = await app.request("/not-a-route");
+
+  assertEquals(res.status, 404);
+  assertEquals(await res.json(), { error: "not found", issues: [] });
+});
+
+Deno.test("a server error returns a generic JSON 500", async () => {
+  const app = await freshApp();
+  app.get("/test-error", () => {
+    throw new Error("test-only detail");
+  });
+
+  const res = await app.request("/test-error");
+  assertEquals(res.status, 500);
+  assertEquals(await res.json(), { error: "internal error", issues: [] });
 });

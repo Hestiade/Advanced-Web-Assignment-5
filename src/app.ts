@@ -122,8 +122,11 @@ export function createApp(database: Db) {
     return removed ? c.json({ ok: true }) : c.json(problem("not found"), 404);
   });
 
-  // TODO R5: one error shape for every failure: { "error": "message", "issues": [...] }.
+  app.notFound((c) => c.json(problem("not found"), 404));
 
-  app.notFound((c) => c.json({ error: "not found" }, 404));
+  app.onError((err, c) => {
+    console.error(err);
+    return c.json(problem("internal error"), 500);
+  });
   return app;
 }
