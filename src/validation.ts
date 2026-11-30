@@ -16,3 +16,14 @@ export function validationProblem(error: z.ZodError) {
     issues: error.issues.map(({ path, message }) => ({ path, message })),
   };
 }
+
+export const TaskBody = z.object({
+  title: z.string().trim().min(1).max(100),
+  status: z.enum(["todo", "in-progress", "done"]).default("todo"),
+  priority: z.enum(["low", "medium", "high"]).default("medium"),
+  notes: z.string().trim().max(500).nullable().optional(),
+});
+
+export const TaskId = z.string().regex(/^\d+$/).transform(Number).pipe(
+  z.number().int().min(1),
+);
