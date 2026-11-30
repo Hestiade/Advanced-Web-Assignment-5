@@ -4,7 +4,7 @@
 import { Hono } from "hono";
 import type { Db } from "./db.ts";
 import { eq } from "drizzle-orm";
-import { hashPassword } from "./auth.ts";
+import { checkPassword, createSession, hashPassword } from "./auth.ts";
 import { users } from "./schema.ts";
 import { Credentials, problem, validationProblem } from "./validation.ts";
 
@@ -15,8 +15,6 @@ export function createApp(database: Db) {
 
   // Worked example: a health check.
   app.get("/health", (c) => c.json({ ok: true }));
-
-  // TODO R3: POST /auth/register (done) and POST /auth/login
 
   app.post("/auth/register", async (c) => {
     const body = await c.req.json().catch(() => undefined);
@@ -42,6 +40,24 @@ export function createApp(database: Db) {
     }
 
     return c.json(user, 201);
+  });
+
+  app.post("/auth/login", async (c) => {
+    const body = await c.req.json().catch(() => undefined);
+    const parsed = Credentials.safeParse(body);
+    if (!parsed.success) {
+      return c.json(validationProblem(parsed.error), 400);
+    }
+
+    const { email, password } = parsed.data;
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+
+    if (!user || !(await checkPassword(password, user.passwordHash))) {
+      return c.json(problem("invalid credentials"), 401);
+    }
+
+    const token = await createSession(database, user.id);
+    return c.json({ token }, 200);
   });
 
   // TODO R4: GET/POST /api/tasks and GET/PUT/DELETE /api/tasks/:id, only for the owner.

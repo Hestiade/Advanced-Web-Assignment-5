@@ -48,3 +48,32 @@ Deno.test("register rejects invalid input with 400", async () => {
   assertEquals(body.error, "validation failed");
   assert(body.issues.length > 0);
 });
+
+Deno.test("login returns a session token", async () => {
+  const app = await freshApp();
+  const registered = await app.request("/auth/register", registerOptions(credentials));
+  assertEquals(registered.status, 201);
+
+  const res = await app.request("/auth/login", registerOptions(credentials));
+  assertEquals(res.status, 200);
+
+  const { token } = await res.json();
+  assert(typeof token === "string" && token.length > 0);
+});
+
+Deno.test("wrong password and unknown email both return 401", async () => {
+  const app = await freshApp();
+  const registered = await app.request("/auth/register", registerOptions(credentials));
+  assertEquals(registered.status, 201);
+
+  const attempts = [
+    { ...credentials, password: "wrong-password-123" },
+    { ...credentials, email: "deneme2@mail.com" },
+  ];
+
+  for (const attempt of attempts) {
+    const res = await app.request("/auth/login", registerOptions(attempt));
+    assertEquals(res.status, 401);
+    assertEquals(await res.json(), { error: "invalid credentials", issues: [] });
+  }
+});
