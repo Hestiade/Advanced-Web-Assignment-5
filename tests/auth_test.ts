@@ -77,3 +77,34 @@ Deno.test("wrong password and unknown email both return 401", async () => {
     assertEquals(await res.json(), { error: "invalid credentials", issues: [] });
   }
 });
+
+Deno.test("protected routes reject missing or invalid tokens", async () => {
+  const app = await freshApp();
+  app.get("/api/auth-test", (c) => c.json({ userId: c.get("userId") }));
+
+  const attempts: HeadersInit[] = [{}, { Authorization: "Bearer invalid-token" }];
+  for (const headers of attempts) {
+    const res = await app.request("/api/auth-test", { headers });
+    assertEquals(res.status, 401);
+    assertEquals(await res.json(), { error: "unauthorized", issues: [] });
+  }
+});
+
+Deno.test("a valid session gives the protected route the user ID", async () => {
+  const app = await freshApp();
+  app.get("/api/auth-test", (c) => c.json({ userId: c.get("userId") }));
+
+  const registered = await app.request("/auth/register", registerOptions(credentials));
+  assertEquals(registered.status, 201);
+  const { id } = await registered.json();
+
+  const loggedIn = await app.request("/auth/login", registerOptions(credentials));
+  assertEquals(loggedIn.status, 200);
+  const { token } = await loggedIn.json();
+
+  const res = await app.request("/api/auth-test", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), { userId: id });
+});

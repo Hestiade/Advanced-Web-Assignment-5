@@ -4,14 +4,20 @@
 import { Hono } from "hono";
 import type { Db } from "./db.ts";
 import { eq } from "drizzle-orm";
-import { checkPassword, createSession, hashPassword } from "./auth.ts";
+import {
+  checkPassword,
+  createSession,
+  type Env,
+  hashPassword,
+  requireAuth,
+} from "./auth.ts";
 import { users } from "./schema.ts";
 import { Credentials, problem, validationProblem } from "./validation.ts";
 
 /** Build the whole application around a database, so tests can give it their own. */
 export function createApp(database: Db) {
   const { db } = database;
-  const app = new Hono();
+  const app = new Hono<Env>();
 
   // Worked example: a health check.
   app.get("/health", (c) => c.json({ ok: true }));
@@ -60,6 +66,7 @@ export function createApp(database: Db) {
     return c.json({ token }, 200);
   });
 
+  app.use("/api/*", requireAuth(database));
   // TODO R4: GET/POST /api/tasks and GET/PUT/DELETE /api/tasks/:id, only for the owner.
   // TODO R5: one error shape for every failure: { "error": "message", "issues": [...] }.
 
