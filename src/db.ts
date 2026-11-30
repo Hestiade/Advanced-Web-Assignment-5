@@ -16,6 +16,7 @@ export function createDb(url: string) {
 
 /** Create the tables if they do not exist yet. Keep this in sync with schema.ts. */
 export async function migrate({ client }: Db) {
+  await client.execute("PRAGMA foreign_keys = ON");
   await client.batch([
     `CREATE TABLE IF NOT EXISTS users (
        id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -28,7 +29,14 @@ export async function migrate({ client }: Db) {
        user_id INTEGER NOT NULL REFERENCES users(id),
        expires_at INTEGER NOT NULL
      )`,
-    // TODO R2: add the tasks table (id, user_id -> users.id, title, status,
-    // priority, created_at). Status is one of: todo, in-progress, done.
+    `CREATE TABLE IF NOT EXISTS tasks (
+       id INTEGER PRIMARY KEY AUTOINCREMENT,
+       user_id INTEGER NOT NULL REFERENCES users(id),
+       title TEXT NOT NULL,
+       status TEXT NOT NULL DEFAULT 'todo',
+       priority TEXT NOT NULL DEFAULT 'medium',
+       created_at INTEGER NOT NULL DEFAULT (strftime('%s','now')),
+       notes TEXT
+     )`,
   ]);
 }
