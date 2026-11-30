@@ -27,3 +27,9 @@ export const TaskBody = z.object({
 export const TaskId = z.string().regex(/^\d+$/).transform(Number).pipe(
   z.number().int().min(1),
 );
+
+export const ListQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.enum(["todo", "in-progress", "done"]).optional(),
+});

@@ -131,3 +131,55 @@ Deno.test("a server error returns a generic JSON 500", async () => {
   assertEquals(res.status, 500);
   assertEquals(await res.json(), { error: "internal error", issues: [] });
 });
+
+Deno.test("task list returns the correct page and filtered total", async () => {
+  const app = await freshApp();
+  const token = await signIn(app, "filtre@mail.com");
+  const headers = { Authorization: `Bearer ${token}` };
+
+  for (
+    const [title, status] of [
+      ["First", "done"],
+      ["Second", "done"],
+      ["Third", "done"],
+      ["INCOMING", "todo"],
+    ]
+  ) {
+    const created = await app.request(
+      "/api/tasks",
+      jsonRequest("POST", { title, status }, token),
+    );
+    assertEquals(created.status, 201);
+  }
+
+  const res = await app.request("/api/tasks?page=2&limit=2&status=done", { headers });
+  assertEquals(res.status, 200);
+
+  const body = await res.json();
+  assertEquals(body.page, 2);
+  assertEquals(body.limit, 2);
+  assertEquals(body.total, 3);
+  assertEquals(body.items.length, 1);
+  assertEquals(body.items[0].title, "Third");
+});
+
+Deno.test("invalid list parameters return 400", async () => {
+  const app = await freshApp();
+  const token = await signIn(app, "query@mail.com");
+  const headers = { Authorization: `Bearer ${token}` };
+
+  for (
+    const [query, field] of [
+      ["page=abc", "page"],
+      ["limit=101", "limit"],
+      ["status=paused", "status"],
+    ]
+  ) {
+    const res = await app.request(`/api/tasks?${query}`, { headers });
+    assertEquals(res.status, 400);
+
+    const body = await res.json();
+    assertEquals(body.error, "validation failed");
+    assertEquals(body.issues[0].path, [field]);
+  }
+});

@@ -3,7 +3,7 @@
 
 import { Hono } from "hono";
 import type { Db } from "./db.ts";
-import { and, eq } from "drizzle-orm";
+import { and, asc, count, eq } from "drizzle-orm";
 import {
   checkPassword,
   createSession,
@@ -14,6 +14,7 @@ import {
 import { tasks, users } from "./schema.ts";
 import {
   Credentials,
+  ListQuery,
   problem,
   TaskBody,
   TaskId,
@@ -89,8 +90,22 @@ export function createApp(database: Db) {
   });
 
   app.get("/api/tasks", async (c) => {
-    const items = await db.select().from(tasks).where(eq(tasks.userId, c.get("userId")));
-    return c.json({ items: items.slice(0, 20), page: 1, limit: 20, total: items.length });
+    const parsed = ListQuery.safeParse(c.req.query());
+    if (!parsed.success) return c.json(validationProblem(parsed.error), 400);
+
+    const { page, limit, status } = parsed.data;
+    const userId = c.get("userId");
+    const filter = and(
+      eq(tasks.userId, userId),
+      status === undefined ? undefined : eq(tasks.status, status),
+    );
+
+    const items = await db.select().from(tasks).where(filter)
+      .orderBy(asc(tasks.id)).limit(limit).offset((page - 1) * limit);
+
+    const [result] = await db.select({ total: count() }).from(tasks).where(filter);
+
+    return c.json({ items, page, limit, total: result?.total ?? 0 });
   });
 
   app.get("/api/tasks/:id", async (c) => {
